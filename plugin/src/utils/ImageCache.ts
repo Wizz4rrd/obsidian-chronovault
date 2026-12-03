@@ -528,7 +528,9 @@ export class ImageCache {
 			if (!name) {
 				name = this.fileName(url);
 				const path = `${dir}/${name}`;
-				const res = await requestUrl({ url, throw: false });
+				// The CDN sends its 404s with an 8-day max-age, and Obsidian's HTTP cache keeps them:
+				// a card whose image was asked for before it was uploaded would fail for days.
+				const res = await requestUrl({ url, headers: { "Cache-Control": "no-cache" }, throw: false });
 				const type = (res.headers["content-type"] ?? res.headers["Content-Type"] ?? "").toLowerCase();
 				if (res.status < 200 || res.status >= 300 || !type.startsWith("image/")) {
 					this.failed.add(url);
