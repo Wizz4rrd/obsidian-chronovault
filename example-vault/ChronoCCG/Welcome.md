@@ -74,7 +74,7 @@ Click the **trophy** ribbon icon, or run **Open match tracker**.
 - **Log a game**: pick your deck, the **Type** (Ladder, Scrim, Tournament…) and the opponent's syndicates (up to two), optionally the archetype, then press **Win** or **Loss**. The type is remembered for the next game.
 - **Match types** are set in the settings: add, rename, reorder or delete them. A type marked **Tournament** also asks for the event (one of your tournament reports), the round (suggested from the report's format, with where it stands: "Round 3 of 5: 1–1 so far") and the opponent's name. The deck list then shows the decks of that report.
 - Under **Date, patch, opponent's deck, note**: the patch is filled in with the last one you logged. Paste the opponent's deck code to set their syndicates from the Divers, and open it later in the deck builder from the game list (no note is created).
-- **Filters** at the top: period, patch, deck, type, and **Vs**: pick one syndicate for every game against it, or two for that pair.
+- **Filters** at the top: period (this month, the last 30 or 7 days, or custom dates from … to …), patch (one, or a range from … to …), deck, type, and **Vs**: pick one syndicate for every game against it, or two for that pair. The example log has games from August to December, on patches 0.9.4 to 0.12.2, to try them on.
 - With all decks: your decks, a **Matchups** grid (your decks × the six syndicates), and your record against each syndicate and each syndicate pair. Click a deck, a row or a cell to narrow down.
 - Pick a deck (or click it) for its own page. The **Win rate per week** chart shows how it's going.
 - Edit or delete a game from the list at the bottom.

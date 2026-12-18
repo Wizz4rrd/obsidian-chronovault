@@ -409,3 +409,59 @@ export function today(): string {
 	const d = new Date();
 	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+
+// ---- filters -----------------------------------------------------------------
+
+/** The tracker's periods: every game, this calendar month, the last 30 or 7 days (today included), or dates picked by hand. */
+export type Period = "all" | "month" | "30" | "7" | "custom";
+
+/** First and last day (YYYY-MM-DD, both included); "" leaves that end open. */
+export interface DateRange {
+	from: string;
+	to: string;
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The days a period covers, on day `on` (YYYY-MM-DD). `custom` is used for "custom", in either order. */
+export function periodDates(period: Period, on: string, custom: DateRange = { from: "", to: "" }): DateRange {
+	switch (period) {
+		case "month":
+			return { from: `${on.slice(0, 7)}-01`, to: on };
+		case "30":
+		case "7":
+			return { from: addDays(on, 1 - Number(period)), to: on };
+		case "custom": {
+			const from = ISO_DATE.test(custom.from) ? custom.from : "";
+			const to = ISO_DATE.test(custom.to) ? custom.to : "";
+			return from && to && from > to ? { from: to, to: from } : { from, to };
+		}
+		default:
+			return { from: "", to: "" };
+	}
+}
+
+function addDays(date: string, days: number): string {
+	const [y, m, d] = date.split("-").map(Number);
+	return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+/** Whether a game's date is in the range. With a range, games without a readable date are left out. */
+export function inDateRange(date: string, range: DateRange): boolean {
+	if (!range.from && !range.to) return true;
+	const d = date.trim();
+	if (!ISO_DATE.test(d)) return false;
+	return (!range.from || d >= range.from) && (!range.to || d <= range.to);
+}
+
+/**
+ * Whether a game's patch is between `from` and `to` (both included, in either
+ * order; "" leaves that end open). Patches compare as versions, so 0.10 comes
+ * after 0.9. With a range, games without a patch are left out.
+ */
+export function inPatchRange(patch: string, from: string, to: string): boolean {
+	if (!from && !to) return true;
+	if (!patch) return false;
+	const [older, newer] = from && to && comparePatches(from, to) < 0 ? [to, from] : [from, to];
+	return (!older || comparePatches(patch, older) <= 0) && (!newer || comparePatches(patch, newer) >= 0);
+}

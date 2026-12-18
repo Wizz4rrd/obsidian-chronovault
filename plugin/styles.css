@@ -1437,6 +1437,14 @@ body.is-mobile button.chrono-builder-diver-btn { padding: 2px 10px; }
 .chrono-tracker-matrix-total th,
 .chrono-tracker-matrix-total td { border-top: 1px solid var(--background-modifier-border); }
 .chrono-tracker-matrix-total th { font-weight: var(--font-semibold); }
+/* "From … to …" of the custom dates and the patch range. */
+.chrono-tracker-range {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+}
+.chrono-tracker-date { width: auto; }
 .chrono-tracker-vs {
 	display: inline-flex;
 	align-items: center;

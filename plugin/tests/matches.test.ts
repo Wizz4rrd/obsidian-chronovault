@@ -7,6 +7,9 @@ import {
 	cellLabel,
 	extraColumns,
 	formatLogRow,
+	inDateRange,
+	inPatchRange,
+	periodDates,
 	linkTarget,
 	parseRound,
 	parseTypes,
@@ -205,4 +208,26 @@ test("vs filter and weekly records", () => {
 		{ week: "2026-11-02", record: { wins: 0, losses: 1, games: 1 } },
 		{ week: "2026-11-16", record: { wins: 1, losses: 1, games: 2 } },
 	]);
+});
+
+test("tracker periods: this month, the last days with today, or picked dates in either order", () => {
+	assert.deepEqual(periodDates("all", "2026-12-18"), { from: "", to: "" });
+	assert.deepEqual(periodDates("month", "2026-12-18"), { from: "2026-12-01", to: "2026-12-18" });
+	assert.deepEqual(periodDates("7", "2026-12-18"), { from: "2026-12-12", to: "2026-12-18" });
+	assert.deepEqual(periodDates("30", "2026-03-01"), { from: "2026-01-31", to: "2026-03-01" });
+	assert.deepEqual(periodDates("custom", "2026-12-18", { from: "2026-12-10", to: "2026-11-02" }), { from: "2026-11-02", to: "2026-12-10" });
+	assert.deepEqual(periodDates("custom", "2026-12-18", { from: "", to: "nonsense" }), { from: "", to: "" });
+	const range = { from: "2026-11-02", to: "2026-12-10" };
+	assert.deepEqual(["2026-11-01", "2026-11-02", "2026-12-10", "2026-12-11", ""].map((d) => inDateRange(d, range)), [false, true, true, false, false]);
+	assert.equal(inDateRange("", { from: "", to: "" }), true);
+	assert.equal(inDateRange("2027-01-01", { from: "2026-11-02", to: "" }), true);
+});
+
+test("patch ranges compare as versions, ends in either order or open", () => {
+	const patches = ["0.8", "0.9", "0.9.2", "0.10", "1.0", ""];
+	assert.deepEqual(patches.filter((p) => inPatchRange(p, "0.9", "0.10")), ["0.9", "0.9.2", "0.10"]);
+	assert.deepEqual(patches.filter((p) => inPatchRange(p, "0.10", "0.9")), ["0.9", "0.9.2", "0.10"]);
+	assert.deepEqual(patches.filter((p) => inPatchRange(p, "0.10", "")), ["0.10", "1.0"]);
+	assert.deepEqual(patches.filter((p) => inPatchRange(p, "", "0.9")), ["0.8", "0.9"]);
+	assert.equal(patches.filter((p) => inPatchRange(p, "", "")).length, patches.length);
 });
