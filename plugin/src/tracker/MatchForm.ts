@@ -9,6 +9,8 @@ export interface MatchFormOptions {
 	/** Preselected deck; with `lockDeck`, the deck picker is hidden. */
 	deck: TFile | null;
 	lockDeck?: boolean;
+	/** Opponent buttons with the syndicates' icons only (the name stays as their label). */
+	syndicateIconsOnly?: boolean;
 	/** Archetypes logged before, suggested while typing. */
 	archetypes: string[];
 	/** Patches logged before, newest first, suggested while typing. */
@@ -182,13 +184,14 @@ export function renderMatchForm(parent: HTMLElement, opts: MatchFormOptions): { 
 	syncType();
 
 	const oppField = row("Opponent");
-	const chips = oppField.createDiv({ cls: "chrono-match-synds" });
+	oppField.addClass("chrono-match-opp-field");
+	const chips = oppField.createDiv({ cls: ["chrono-match-synds", ...(opts.syndicateIconsOnly ? ["is-icons-only"] : [])] });
 	const buttons = new Map<Syndicate, HTMLButtonElement>();
 	const syncChips = () => buttons.forEach((b, s) => b.toggleClass("is-active", opponent.includes(s)));
 	for (const s of SYNDICATES) {
 		const b = chips.createEl("button", { cls: ["chrono-syndicate-btn", `chrono-synd-${s.toLowerCase()}`], attr: { type: "button", "aria-label": s } });
 		renderSyndicateIcon(b, s);
-		b.createSpan({ cls: "chrono-match-synd-name", text: s });
+		if (!opts.syndicateIconsOnly) b.createSpan({ cls: "chrono-match-synd-name", text: s });
 		b.addEventListener("click", () => {
 			if (opponent.includes(s)) opponent = opponent.filter((x) => x !== s);
 			// A deck has at most two syndicates: a third replaces the oldest pick.

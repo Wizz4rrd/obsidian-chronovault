@@ -318,6 +318,13 @@ export default class ChronoVaultPlugin extends Plugin {
 		else if (report) leaf.view.focusEvent(report);
 	}
 
+	/** Draw the open match trackers again (a display setting changed). */
+	refreshMatchTrackers(): void {
+		for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_MATCH_TRACKER)) {
+			if (leaf.view instanceof MatchTrackerView) void leaf.view.render();
+		}
+	}
+
 	async openDeckInBuilder(deck: Deck, source?: DeckSourceLink): Promise<void> {
 		const copy: Deck = { name: deck.name, divers: deck.divers.slice(), entries: deck.entries.map((e) => ({ ...e })) };
 		const view = await this.activateDeckBuilder();

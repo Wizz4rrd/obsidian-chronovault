@@ -5,9 +5,10 @@ import { LoggedGame } from "./MatchLog";
 import { MatchFormOptions, renderMatchForm } from "./MatchForm";
 
 /** The form options that come from the plugin and the games logged so far (all but the deck and the game). */
-export function matchFormOptions(plugin: ChronoVaultPlugin, games: LoggedGame[]): Pick<MatchFormOptions, "archetypes" | "patches" | "codeSyndicates" | "types" | "tournament"> {
+export function matchFormOptions(plugin: ChronoVaultPlugin, games: LoggedGame[]): Pick<MatchFormOptions, "archetypes" | "patches" | "codeSyndicates" | "types" | "tournament" | "syndicateIconsOnly"> {
 	const log = plugin.matchLog;
 	return {
+		syndicateIconsOnly: plugin.settings.formSyndicateIconsOnly,
 		archetypes: uniqueArchetypes(games.map((g) => g.match.archetype)),
 		patches: uniquePatches(games.map((g) => g.match.patch)),
 		codeSyndicates: (code) => plugin.codeSyndicates(code),

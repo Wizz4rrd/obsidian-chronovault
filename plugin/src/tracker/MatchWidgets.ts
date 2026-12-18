@@ -5,7 +5,7 @@ import { currentStreak, formatRate, formatRecord, Match, MatchRecord, MatchResul
 import { Syndicate, SYNDICATES } from "../data/types";
 import { renderSyndicateIcon } from "../ui/SyndicateIcon";
 
-/** Opponent's syndicate icons and names ("Unknown" without any). */
+/** Opponent's syndicate icons and names ("Unknown" without any); the names also show on hover. */
 export function renderPairing(parent: HTMLElement, opponent: Syndicate[], withNames = true): HTMLElement {
 	const el = parent.createSpan({ cls: "chrono-match-pairing", attr: { "aria-label": pairingLabel(opponent) } });
 	for (const s of opponent) renderSyndicateIcon(el, s);
@@ -161,7 +161,7 @@ export function renderGameRow(plugin: ChronoVaultPlugin, parent: HTMLElement, m:
 	row.createSpan({ cls: "chrono-match-date", text: m.date || "–" });
 	if (opts.deck) row.createSpan({ cls: "chrono-match-deck", text: opts.deck });
 	row.createSpan({ cls: "chrono-match-vs", text: "vs" });
-	renderPairing(row, m.opponent);
+	renderPairing(row, m.opponent, !plugin.settings.statsSyndicateIconsOnly);
 	if (m.archetype) row.createSpan({ cls: "chrono-match-tag", text: m.archetype });
 	if (m.type) row.createSpan({ cls: "chrono-match-tag chrono-match-type-tag", text: m.type });
 	if (opts.eventName || m.round || m.player) {

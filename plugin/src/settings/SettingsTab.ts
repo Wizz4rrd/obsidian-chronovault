@@ -60,6 +60,10 @@ export interface ChronoSettings {
 	matchLog: string;
 	/** Deck links in the match log show the deck's name ("[[Decks/Egg Novice|Egg Novice]]"). */
 	matchLogDeckAlias: boolean;
+	/** The game form's opponent buttons show the syndicates' icons only, without their names. */
+	formSyndicateIconsOnly: boolean;
+	/** Match stats show the opponent's syndicates as icons only, without their names. */
+	statsSyndicateIconsOnly: boolean;
 	/** Types offered when logging a game, in this order. */
 	matchTypes: MatchType[];
 	cardBrowserPlacement: CardBrowserPlacement;
@@ -87,6 +91,8 @@ export const DEFAULT_SETTINGS: ChronoSettings = {
 	deckChangelog: true,
 	matchLog: "",
 	matchLogDeckAlias: true,
+	formSyndicateIconsOnly: false,
+	statsSyndicateIconsOnly: false,
 	matchTypes: DEFAULT_MATCH_TYPES,
 	cardBrowserPlacement: "tab",
 	browserFiltersPercent: 42,
@@ -94,7 +100,7 @@ export const DEFAULT_SETTINGS: ChronoSettings = {
 };
 
 /** Keys of {@link ChronoSettings} bound to a declarative control. */
-type ControlKey = "cardBrowserPlacement" | "dataSource" | "customDataUrl" | "autoRefreshDays" | "cardImageStyle" | "deckView" | "hoverPreviews" | "notesFolder" | "templateFolder" | "deckTemplate" | "tournamentTemplate" | "deckChangelog" | "matchLog" | "matchLogDeckAlias" | "imageFolder";
+type ControlKey = "cardBrowserPlacement" | "dataSource" | "customDataUrl" | "autoRefreshDays" | "cardImageStyle" | "deckView" | "hoverPreviews" | "notesFolder" | "templateFolder" | "deckTemplate" | "tournamentTemplate" | "deckChangelog" | "matchLog" | "matchLogDeckAlias" | "formSyndicateIconsOnly" | "statsSyndicateIconsOnly" | "imageFolder";
 
 export class ChronoSettingsTab extends PluginSettingTab {
 	/** Rows that show something derived from the settings (e.g. the images to download), redrawn when a setting changes. */
@@ -113,6 +119,7 @@ export class ChronoSettingsTab extends PluginSettingTab {
 		s[key as ControlKey] = normalizeControlValue(key as ControlKey, value);
 		await this.plugin.saveSettings();
 		if (key === "cardBrowserPlacement") await this.plugin.setCardBrowserPlacement(value as CardBrowserPlacement);
+		if (key === "formSyndicateIconsOnly" || key === "statsSyndicateIconsOnly") this.plugin.refreshMatchTrackers();
 		// The images move with the setting (and with the notes folder, for a relative attachment folder).
 		if (key === "imageFolder" || key === "notesFolder") await imageCache.relocate();
 		// "Custom data URL" is only shown for the custom source; each image style has its own images to download.
@@ -280,6 +287,16 @@ export class ChronoSettingsTab extends PluginSettingTab {
 						name: "Deck names in the match log",
 						desc: 'Write deck links with the deck\'s name, so the table shows "Egg Novice" instead of "Decks/Egg Novice". Games already in the log keep their links until you edit them.',
 						control: { type: "toggle", key: "matchLogDeckAlias" },
+					},
+					{
+						name: "Syndicate icons only when logging a game",
+						desc: "The opponent's syndicate buttons in \"Log a game\" (the match tracker and the Record match result window) show only their icon, without the name. The name shows when you hover a button. Takes less room on a narrow screen.",
+						control: { type: "toggle", key: "formSyndicateIconsOnly" },
+					},
+					{
+						name: "Syndicate icons only in the stats",
+						desc: "The match tracker's tables and game list, and chrono-matches blocks, show the opponent's syndicates as their icons, without the names. The names show when you hover an icon.",
+						control: { type: "toggle", key: "statsSyndicateIconsOnly" },
 					},
 				],
 			},
