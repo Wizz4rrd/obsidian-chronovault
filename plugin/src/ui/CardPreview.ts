@@ -212,6 +212,9 @@ export function cardMetaLine(card: Card): string {
 	return parts.join(" • ");
 }
 
+/** Related cards shown in the card view; the rest are counted. */
+const MAX_RELATED = 12;
+
 /** Big card view with details and quick actions. */
 export class CardDetailModal extends Modal {
 	constructor(app: App, private plugin: ChronoVaultPlugin, private card: Card) {
@@ -254,6 +257,7 @@ export class CardDetailModal extends Modal {
 			if (other.keywords.length) side.createDiv({ cls: "chrono-card-modal-kw", text: `Keywords: ${other.keywords.join(", ")}` });
 			if (other.text) side.createDiv({ cls: "chrono-card-text", text: other.text });
 		}
+		this.renderRelated(info);
 		if (card.artist) info.createDiv({ cls: "chrono-card-modal-meta", text: `Art: ${card.artist}` });
 		info.createDiv({ cls: "chrono-card-modal-meta", text: `Card id: ${card.id}` });
 
@@ -268,6 +272,26 @@ export class CardDetailModal extends Modal {
 		if (card.collectible !== false) btn("Add to deck builder", () => void this.plugin.addToBuilder(card, false));
 		if (isDiverEligible(card)) btn("Set as Diver", () => void this.plugin.addToBuilder(card, true));
 		btn("Copy inline reference", () => void navigator.clipboard.writeText(`\`chrono:${card.name}\``));
+	}
+
+	/** The cards this one names in its text, and those naming it; each opens in its place. */
+	private renderRelated(parent: HTMLElement): void {
+		const related = this.plugin.cards.related(this.card);
+		if (!related.length) return;
+		const section = parent.createDiv({ cls: "chrono-card-modal-related" });
+		section.createEl("h4", { text: "Related cards" });
+		const list = section.createDiv({ cls: "chrono-card-modal-related-list" });
+		for (const c of related.slice(0, MAX_RELATED)) {
+			const item = list.createEl("button", { cls: ["chrono-card-modal-related-card", syndicateClass(c)], attr: { "aria-label": `Open ${c.name}`, type: "button" } });
+			const img = item.createEl("img", { attr: { alt: c.name, loading: "lazy" } });
+			setCardImage(img, c, this.plugin.settings);
+			item.createSpan({ text: c.name });
+			item.addEventListener("click", () => {
+				this.close();
+				new CardDetailModal(this.app, this.plugin, c).open();
+			});
+		}
+		if (related.length > MAX_RELATED) section.createDiv({ cls: "chrono-card-modal-meta", text: `And ${related.length - MAX_RELATED} more.` });
 	}
 
 	onClose(): void {

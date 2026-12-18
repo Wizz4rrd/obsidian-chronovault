@@ -91,3 +91,20 @@ test("searching immortalize finds the cards whose effect is about it", () => {
 	assert.deepEqual(ids("timeline"), [1]);
 	assert.deepEqual(cards.search({ types: ["Immortalized Agent"] }).map((c) => c.id), [2]);
 });
+
+test("related cards: the cards a text names, then the cards naming it, both sides of an Agent", () => {
+	const cards = repo([
+		card(1, { name: "The Botanist", text: "Enter: Summon a Seedling. Give it Pocket Scout's text." }),
+		card(2, { name: "The Botanist Reborn", type: "Immortalized Agent", collectible: false, text: "Shift to Volcanic Rivers." }),
+		card(3, { name: "Seedling", type: "Token", collectible: false }),
+		card(4, { name: "Volcanic Rivers", type: "Timeline" }),
+		card(5, { name: "Pocket Scout" }),
+		card(6, { name: "Scout", text: "seedling, Seedlings and Scouting don't count." }),
+		card(7, { name: "Sap Sapper", text: "Destroy a Seedling: draw a card." }),
+	]);
+	const names = (id: number) => cards.related(cards.getById(id)!).map((c) => c.name);
+	assert.deepEqual(names(1), ["Seedling", "Pocket Scout", "Volcanic Rivers"]);
+	assert.deepEqual(names(2), names(1));
+	assert.deepEqual(names(3), ["The Botanist", "Sap Sapper"]);
+	assert.deepEqual(names(6), []);
+});
