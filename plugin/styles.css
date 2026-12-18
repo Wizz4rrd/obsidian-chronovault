@@ -1297,15 +1297,31 @@ body.is-mobile button.chrono-builder-diver-btn { padding: 2px 10px; }
 	gap: var(--size-4-4);
 	align-items: start;
 }
-/* One column on a narrow pane (phone, tablet in portrait, split view): the form then scrolls away instead of covering the stats. */
-@container chrono-tracker (max-width: 760px) {
+/*
+ * One column on a pane narrower than about a laptop screen (tablet, split view, sidebar open):
+ * the form goes on top and scrolls away, so the stats keep the whole width instead of
+ * being squeezed next to it. Side by side, the stats column is at least ~35rem wide.
+ */
+@container chrono-tracker (max-width: 1000px) {
 	.chrono-tracker-layout { grid-template-columns: 1fr; }
-	.chrono-tracker .chrono-tracker-entry { position: static; }
+	.chrono-tracker .chrono-tracker-entry { position: static; max-height: none; }
 }
 .chrono-tracker { container: chrono-tracker / inline-size; }
+/* Next to the stats, the form stays in view; when it's taller than the pane, it scrolls by itself. */
 .chrono-tracker-entry {
 	position: sticky;
 	top: 0;
+	max-height: calc(100vh - 10rem);
+	overflow-y: auto;
+}
+/*
+ * Never sticky on a phone or tablet: when the keyboard opens for one of its fields,
+ * iPadOS scrolls a sticky form out of the pane and leaves the view blank.
+ */
+.is-mobile .chrono-tracker-entry {
+	position: static;
+	max-height: none;
+	overflow-y: visible;
 }
 .chrono-tracker-entry .chrono-match-label { flex-basis: 4.5rem; }
 .chrono-tracker-main {
@@ -1451,6 +1467,8 @@ body.is-mobile button.chrono-builder-diver-btn { padding: 2px 10px; }
 
 /* ```chrono-matches``` block: a deck's results in its note */
 .chrono-matches-block {
+	/* Narrow (a sidebar, a phone): the tables drop their Games column, like the tracker's cards. */
+	container: chrono-card / inline-size;
 	display: flex;
 	flex-direction: column;
 	gap: var(--size-4-3);
