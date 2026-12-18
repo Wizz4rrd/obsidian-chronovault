@@ -325,6 +325,11 @@ export class MatchTrackerView extends ItemView {
 		open.addEventListener("click", () => void this.plugin.matchLog.open());
 	}
 
+	/** Syndicates with their names, unless the settings want icons only. */
+	private get syndicateNames(): boolean {
+		return !this.plugin.settings.statsSyndicateIconsOnly;
+	}
+
 	private card(parent: HTMLElement, title: string, desc?: string): HTMLElement {
 		const c = parent.createDiv({ cls: "chrono-tracker-card" });
 		c.createEl("h3", { text: title });
@@ -401,7 +406,7 @@ export class MatchTrackerView extends ItemView {
 		if (this.vs.length === 1) {
 			const [picked] = this.vs;
 			const rows: Array<{ label: (td: HTMLElement) => void; record: ReturnType<typeof tally>; onClick?: () => void }> = SYNDICATES.filter((s) => s !== picked).map((s) => ({
-				label: (td) => void renderPairing(td, [picked, s]),
+				label: (td) => void renderPairing(td, [picked, s], this.syndicateNames),
 				record: tally(matches.filter((m) => m.opponent.includes(s))),
 				onClick: () => this.apply(() => (this.vs = [picked, s])),
 			}));
@@ -412,13 +417,13 @@ export class MatchTrackerView extends ItemView {
 		renderRecordTable(
 			this.card(parent, "Vs each syndicate", "Every game where the opponent played this syndicate, whatever the other one was."),
 			["Syndicate"],
-			syndicateRows(matches).map(({ s, record }) => ({ label: (td) => void renderPairing(td, [s]), record, onClick: () => this.apply(() => (this.vs = [s])) })),
+			syndicateRows(matches).map(({ s, record }) => ({ label: (td) => void renderPairing(td, [s], this.syndicateNames), record, onClick: () => this.apply(() => (this.vs = [s])) })),
 		);
 		renderRecordTable(
 			this.card(parent, "By syndicate pair", "The opponent's two syndicates (or one, for a mono deck)."),
 			["Syndicate pair"],
 			groupRecords(games, (g) => pairingLabel(g.match.opponent), (g) => g.match).map((p) => ({
-				label: (td) => void renderPairing(td, pairingFromLabel(p.key)),
+				label: (td) => void renderPairing(td, pairingFromLabel(p.key), this.syndicateNames),
 				record: p.record,
 				onClick: p.key === pairingLabel([]) ? undefined : () => this.apply(() => (this.vs = pairingFromLabel(p.key))),
 			})),

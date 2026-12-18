@@ -98,7 +98,7 @@ class MatchesBlock extends MarkdownRenderChild {
 			renderRecordTable(
 				el,
 				["Syndicate pair"],
-				groupRecords(matches, (m) => pairingLabel(m.opponent), (m) => m).map((p) => ({ label: (td) => void renderPairing(td, pairingFromLabel(p.key)), record: p.record })),
+				groupRecords(matches, (m) => pairingLabel(m.opponent), (m) => m).map((p) => ({ label: (td) => void renderPairing(td, pairingFromLabel(p.key), !this.plugin.settings.statsSyndicateIconsOnly), record: p.record })),
 			);
 		}
 	}
@@ -152,7 +152,7 @@ class MatchesBlock extends MarkdownRenderChild {
 			const opp = tr.createEl("td");
 			const players = unique(roundGames.map((g) => g.match.player));
 			if (players.length) opp.createSpan({ cls: "chrono-match-player", text: players.join(", ") });
-			for (const p of unique(roundGames.map((g) => pairingLabel(g.match.opponent)))) renderPairing(opp, pairingFromLabel(p), !players.length);
+			for (const p of unique(roundGames.map((g) => pairingLabel(g.match.opponent)))) renderPairing(opp, pairingFromLabel(p), !players.length && !this.plugin.settings.statsSyndicateIconsOnly);
 			tr.createEl("td", { text: unique(roundGames.map((g) => g.deckName)).join(", ") });
 			renderFormStrip(tr.createEl("td"), r.games, r.games.length);
 			const result = tr.createEl("td", { cls: "chrono-match-num" });
