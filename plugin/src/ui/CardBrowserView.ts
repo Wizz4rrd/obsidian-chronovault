@@ -1,9 +1,9 @@
-import { debounce, ItemView, Menu, Notice, WorkspaceLeaf } from "obsidian";
+import { debounce, ItemView, Menu, Notice, Platform, WorkspaceLeaf } from "obsidian";
 import type ChronoVaultPlugin from "../../main";
 import { DEFAULT_SETTINGS } from "../settings/SettingsTab";
 import { isDiverEligible } from "../data/DeckRules";
 import { Card, SYNDICATES, Syndicate } from "../data/types";
-import { attachCardPreview, CardDetailModal } from "./CardPreview";
+import { attachCardPreview, CardDetailModal, onLongPress } from "./CardPreview";
 import { renderCardTile } from "./CardTile";
 import { CostChips, renderCostChips } from "./CostChips";
 import { renderSyndicateIcon } from "./SyndicateIcon";
@@ -322,10 +322,17 @@ export class CardBrowserView extends ItemView {
 		const tile = renderCardTile(this.resultsEl, card, this.plugin.settings, { size: "thumb" });
 		tile.addClass("chrono-browser-card");
 		tile.setAttr("tabindex", "0");
-		tile.setAttr("aria-label", `${card.name} — click for actions`);
 		attachCardPreview(this.plugin, tile.querySelector(".chrono-card-tile-visual") as HTMLElement, card);
 		const open = (evt: MouseEvent | KeyboardEvent) => this.showCardMenu(card, evt);
-		tile.addEventListener("click", open);
+		if (Platform.isMobile) {
+			// Touch: a tap shows the card, the actions are behind a long press.
+			tile.setAttr("aria-label", `${card.name}: tap for details, long press for actions`);
+			tile.addEventListener("click", () => new CardDetailModal(this.app, this.plugin, card).open());
+			onLongPress(tile, open);
+		} else {
+			tile.setAttr("aria-label", `${card.name}: click for actions`);
+			tile.addEventListener("click", open);
+		}
 		tile.addEventListener("contextmenu", (evt) => {
 			evt.preventDefault();
 			open(evt);

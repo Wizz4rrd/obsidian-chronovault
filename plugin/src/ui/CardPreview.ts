@@ -132,6 +132,65 @@ export function attachCardPreview(plugin: ChronoVaultPlugin, el: HTMLElement, ca
 	}
 }
 
+const LONG_PRESS_MS = 500;
+/** A finger moving further than this (px) is scrolling, not pressing. */
+const LONG_PRESS_SLOP = 10;
+
+/**
+ * Run `fn` when a finger or pen stays on `el` for half a second. iOS fires no
+ * `contextmenu` on a long press, so it's done by hand; Android fires one too,
+ * and only one of the two runs. The click that ends a long press is swallowed.
+ */
+export function onLongPress(el: HTMLElement, fn: (evt: PointerEvent) => void): void {
+	let timer = 0;
+	let start: PointerEvent | null = null;
+	let fired = false;
+	const win = () => el.ownerDocument.defaultView ?? window;
+	const cancel = () => {
+		if (timer) win().clearTimeout(timer);
+		timer = 0;
+	};
+	el.addEventListener("pointerdown", (evt) => {
+		cancel();
+		fired = false;
+		if (evt.pointerType === "mouse" || !evt.isPrimary) return;
+		start = evt;
+		timer = win().setTimeout(() => {
+			timer = 0;
+			fired = true;
+			fn(evt);
+		}, LONG_PRESS_MS);
+	});
+	el.addEventListener("pointermove", (evt) => {
+		if (timer && start && Math.hypot(evt.clientX - start.clientX, evt.clientY - start.clientY) > LONG_PRESS_SLOP) cancel();
+	});
+	for (const type of ["pointerup", "pointercancel", "pointerleave"]) el.addEventListener(type, cancel);
+	// Android's own long press: let it through instead of ours, or drop it when ours already ran.
+	el.addEventListener(
+		"contextmenu",
+		(evt) => {
+			if (fired) {
+				evt.preventDefault();
+				evt.stopImmediatePropagation();
+			} else if (timer) {
+				cancel();
+				fired = true;
+			}
+		},
+		true,
+	);
+	el.addEventListener(
+		"click",
+		(evt) => {
+			if (!fired) return;
+			fired = false;
+			evt.preventDefault();
+			evt.stopImmediatePropagation();
+		},
+		true,
+	);
+}
+
 /** The base Agent first, then its immortalized side. */
 function cardSides(card: Card, other: Card | undefined): Card[] {
 	if (!other) return [card];

@@ -342,9 +342,16 @@
 		box-shadow 0.08s ease;
 	border-radius: 12px;
 }
-.chrono-browser-card:hover {
-	transform: translateY(-2px);
-	box-shadow: 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 42%, transparent);
+@media (hover: hover) {
+	.chrono-browser-card:hover {
+		transform: translateY(-2px);
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 42%, transparent);
+	}
+}
+/* A long press opens the card's actions, not the system's image or text menu. */
+.is-mobile .chrono-browser-card {
+	-webkit-touch-callout: none;
+	user-select: none;
 }
 .chrono-browser-card:focus-visible {
 	outline: 2px solid var(--interactive-accent);
