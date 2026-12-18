@@ -18,6 +18,7 @@ import { parseDeck } from "../markdown/DeckCodeBlock";
 import { firstDeckBlockLink, updateDeckNoteProperties } from "../templates/DeckNoteSync";
 import { today } from "../templates/Templates";
 import { imageCache } from "../utils/ImageCache";
+import { makeLiveSearch } from "./SearchInput";
 
 export const VIEW_TYPE_DECK_BUILDER = "chronovault-deck-builder";
 
@@ -177,8 +178,9 @@ export class DeckBuilderView extends ItemView {
 	private renderPoolToolbar(pool: HTMLElement): void {
 		const bar = pool.createDiv({ cls: "chrono-builder-toolbar" });
 		const search = bar.createEl("input", { type: "search", cls: "chrono-browser-search", placeholder: "Search name, keyword, type, 2/3…" });
-		search.addEventListener("input", () => {
-			this.query = search.value;
+		makeLiveSearch(search, (value) => {
+			if (value === this.query) return;
+			this.query = value;
 			this.renderPoolSoon();
 		});
 

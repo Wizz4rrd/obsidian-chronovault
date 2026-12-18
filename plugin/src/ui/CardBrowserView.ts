@@ -8,6 +8,7 @@ import { renderCardTile } from "./CardTile";
 import { CostChips, renderCostChips } from "./CostChips";
 import { renderSyndicateIcon } from "./SyndicateIcon";
 import { imageCache } from "../utils/ImageCache";
+import { makeLiveSearch } from "./SearchInput";
 
 export const VIEW_TYPE_CARD_BROWSER = "chronovault-card-browser";
 
@@ -58,12 +59,13 @@ export class CardBrowserView extends ItemView {
 		const toolbarInner = toolbar.createDiv({ cls: "chrono-browser-toolbar-inner" });
 
 		this.searchInput = toolbarInner.createEl("input", {
-			type: "text",
+			type: "search",
 			placeholder: "Search cards…",
 			cls: "chrono-browser-search",
 		});
-		this.searchInput.addEventListener("input", () => {
-			this.query = this.searchInput.value;
+		makeLiveSearch(this.searchInput, (value) => {
+			if (value === this.query) return;
+			this.query = value;
 			this.refreshSoon();
 		});
 
