@@ -9,6 +9,7 @@ import { CostChips, renderCostChips } from "./CostChips";
 import { renderSyndicateIcon } from "./SyndicateIcon";
 import { imageCache } from "../utils/ImageCache";
 import { makeLiveSearch } from "./SearchInput";
+import { pinPane } from "./pinPane";
 
 export const VIEW_TYPE_CARD_BROWSER = "chronovault-card-browser";
 
@@ -54,6 +55,7 @@ export class CardBrowserView extends ItemView {
 		const root = this.contentEl;
 		root.empty();
 		root.addClass("chrono-card-browser");
+		pinPane(this);
 
 		const toolbar = root.createDiv({ cls: "chrono-browser-toolbar" });
 		const toolbarInner = toolbar.createDiv({ cls: "chrono-browser-toolbar-inner" });

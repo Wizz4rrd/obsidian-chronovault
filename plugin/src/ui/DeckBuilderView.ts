@@ -10,6 +10,7 @@ import { Card, Deck, Syndicate, SYNDICATES } from "../data/types";
 import { attachCardPreview, CardDetailModal } from "./CardPreview";
 import { ConfirmModal } from "./ConfirmModal";
 import { renderCardTile } from "./CardTile";
+import { pinPane } from "./pinPane";
 import { copyDeckCode, renderCurve, renderDeckChips, renderDeckRow, renderIssues, renderUnknownDeckRow, showExportMenu } from "./DeckWidgets";
 import { renderCostChips } from "./CostChips";
 import { renderSyndicateIcon } from "./SyndicateIcon";
@@ -97,6 +98,7 @@ export class DeckBuilderView extends ItemView {
 		const root = this.contentEl;
 		root.empty();
 		root.addClass("chrono-builder");
+		pinPane(this);
 
 		const pool = root.createDiv({ cls: "chrono-builder-pool" });
 		this.renderPoolToolbar(pool);
