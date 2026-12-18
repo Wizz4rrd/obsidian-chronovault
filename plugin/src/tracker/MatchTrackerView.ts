@@ -4,6 +4,7 @@ import { comparePatches, DateRange, formatRate, formatRecord, groupRecords, inDa
 import { Syndicate, SYNDICATES } from "../data/types";
 import { ConfirmModal } from "../ui/ConfirmModal";
 import { renderSyndicateIcon } from "../ui/SyndicateIcon";
+import { pinPane } from "../ui/pinPane";
 import { LoggedGame } from "./MatchLog";
 import { renderMatchForm } from "./MatchForm";
 import { pairingFromLabel, renderFormStrip, renderGameRow, renderKpis, renderPairing, renderRateBar, renderRecordTable, renderWeeklyChart, syndicateRows } from "./MatchWidgets";
@@ -68,6 +69,7 @@ export class MatchTrackerView extends ItemView {
 
 	async onOpen(): Promise<void> {
 		this.contentEl.addClass("chrono-tracker");
+		pinPane(this);
 		this.body = this.contentEl.createDiv({ cls: "chrono-tracker-body" });
 		// The log edited by hand, games logged from the command, decks renamed or added.
 		this.registerEvent(this.app.vault.on("modify", (file) => file.path === this.plugin.matchLog.path && this.refreshSoon()));
