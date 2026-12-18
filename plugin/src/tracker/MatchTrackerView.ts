@@ -1,6 +1,6 @@
 import { debounce, ItemView, setIcon, TFile, WorkspaceLeaf } from "obsidian";
 import type ChronoVaultPlugin from "../../main";
-import { comparePatches, formatRate, formatRecord, groupRecords, Match, matchesVs, NO_TYPE, pairingLabel, SMALL_SAMPLE, tally, typeLabel, winRate } from "../data/matches";
+import { comparePatches, DateRange, formatRate, formatRecord, groupRecords, inDateRange, inPatchRange, Match, matchesVs, NO_TYPE, pairingLabel, Period, periodDates, SMALL_SAMPLE, tally, today, typeLabel, winRate } from "../data/matches";
 import { Syndicate, SYNDICATES } from "../data/types";
 import { ConfirmModal } from "../ui/ConfirmModal";
 import { renderSyndicateIcon } from "../ui/SyndicateIcon";
@@ -11,7 +11,6 @@ import { matchFormOptions, newGameDefaults, RecordMatchModal, uniquePatches } fr
 
 export const VIEW_TYPE_MATCH_TRACKER = "chronovault-match-tracker";
 
-type Period = "all" | "30" | "7";
 const RECENT = 20;
 const FORM_GAMES = 10;
 /** A matchup within this many points of 50% counts as about even (45–55%). */
@@ -25,8 +24,13 @@ const EVEN_MARGIN = 0.05;
  */
 export class MatchTrackerView extends ItemView {
 	private period: Period = "all";
-	/** Match.patch, or "" for all patches. */
-	private patchFilter = "";
+	/** The dates picked for the "custom" period. */
+	private customDates: DateRange = { from: "", to: "" };
+	/** Patches shown, from the oldest to the newest (Match.patch, both included; "" leaves that end open). One patch: both the same. */
+	private patchFrom = "";
+	private patchTo = "";
+	/** Whether the patch filter is a range (its two ends shown), rather than one patch or all of them. */
+	private patchRange = false;
 	/** LoggedGame.deckKey, or "" for all decks. */
 	private deckFilter = "";
 	/** Match.type, NO_TYPE for games without one, or "" for every type. */
@@ -92,10 +96,11 @@ export class MatchTrackerView extends ItemView {
 		const decks = this.plugin.deckNotes();
 		const { games: all, invalid } = await this.plugin.matchLog.games();
 		const patches = uniquePatches(all.map((g) => g.match.patch));
+		const dates = periodDates(this.period, today(), this.customDates);
 		const games = all.filter(
 			(g) =>
-				this.inPeriod(g) &&
-				(!this.patchFilter || g.match.patch === this.patchFilter) &&
+				inDateRange(g.match.date, dates) &&
+				inPatchRange(g.match.patch, this.patchFrom, this.patchTo) &&
 				(!this.deckFilter || g.deckKey === this.deckFilter) &&
 				(!this.typeFilter || typeLabel(g.match) === this.typeFilter) &&
 				(!this.eventFilter || g.eventKey === this.eventFilter) &&
@@ -172,11 +177,11 @@ export class MatchTrackerView extends ItemView {
 		const archs = groupRecords(games, (g) => g.match.archetype, (g) => g.match);
 		if (archs.length) renderRecordTable(this.card(split, "By archetype"), ["Archetype"], archs.map((a) => ({ label: (td) => void td.setText(a.key), record: a.record })));
 		const byPatch = groupRecords(games, (g) => g.match.patch, (g) => g.match).sort((a, b) => comparePatches(a.key, b.key));
-		if (byPatch.length > 1 && !this.patchFilter) {
+		if (byPatch.length > 1) {
 			renderRecordTable(
 				this.card(split, "By patch"),
 				["Patch"],
-				byPatch.map((p) => ({ label: (td) => void td.setText(p.key), record: p.record, onClick: () => this.apply(() => (this.patchFilter = p.key)) })),
+				byPatch.map((p) => ({ label: (td) => void td.setText(p.key), record: p.record, onClick: () => this.apply(() => this.setPatch(p.key)) })),
 			);
 		}
 
@@ -199,21 +204,69 @@ export class MatchTrackerView extends ItemView {
 			for (const [v, text] of options) s.createEl("option", { value: v, text });
 			s.value = value;
 			s.addEventListener("change", () => this.apply(() => onChange(s.value)));
+			return s;
+		};
+		/** "from … to …", after the filter it belongs to. */
+		const range = (label: string) => {
+			const el = filters.createDiv({ cls: "chrono-tracker-range", attr: { role: "group", "aria-label": label } });
+			return {
+				el,
+				end: (word: string) => el.createSpan({ cls: "chrono-match-hint", text: word }),
+			};
 		};
 		select(
 			"Period",
 			[
 				["all", "All time"],
+				["month", "This month"],
 				["30", "Last 30 days"],
 				["7", "Last 7 days"],
+				["custom", "Custom dates"],
 			],
 			this.period,
-			(v) => (this.period = v as Period),
+			(v) => {
+				// Custom dates start from the last 30 days, or the dates picked before.
+				if (v === "custom" && !this.customDates.from && !this.customDates.to) this.customDates = periodDates("30", today());
+				this.period = v as Period;
+			},
 		);
+		if (this.period === "custom") {
+			const dates = range("Custom dates");
+			const date = (label: string, key: keyof DateRange) => {
+				const input = dates.el.createEl("input", { type: "date", cls: "chrono-tracker-date", attr: { "aria-label": label } });
+				input.value = this.customDates[key];
+				input.addEventListener("change", () => this.apply(() => (this.customDates = { ...this.customDates, [key]: input.value })));
+			};
+			dates.end("From");
+			date("First day", "from");
+			dates.end("to");
+			date("Last day", "to");
+		}
 		if (patches.length) {
-			const options = patches.map((p): [string, string] => [p, `Patch ${p}`]);
-			if (this.patchFilter && !patches.includes(this.patchFilter)) options.push([this.patchFilter, `Patch ${this.patchFilter}`]);
-			select("Patch", [["", "All patches"], ...options], this.patchFilter, (v) => (this.patchFilter = v));
+			// Patches picked that no game has (any more) stay listed.
+			const known = [...patches];
+			for (const p of [this.patchFrom, this.patchTo]) if (p && !known.includes(p)) known.push(p);
+			const options = known.map((p): [string, string] => [p, `Patch ${p}`]);
+			const value = this.patchRange ? "range" : this.patchFrom;
+			select("Patch", [["", "All patches"], ...options, ...(known.length > 1 || this.patchRange ? [["range", "Patch range"] as [string, string]] : [])], value, (v) => {
+				if (v !== "range") return this.setPatch(v);
+				// A range starts from the patch shown until now (or the first one) to the latest.
+				this.patchRange = true;
+				this.patchTo = "";
+			});
+			if (this.patchRange) {
+				const patchRange = range("Patch range");
+				const end = (label: string, open: string, key: "patchFrom" | "patchTo") => {
+					const s = patchRange.el.createEl("select", { cls: "dropdown", attr: { "aria-label": label } });
+					for (const [v, text] of [["", open], ...known.map((p) => [p, p])]) s.createEl("option", { value: v, text });
+					s.value = this[key];
+					s.addEventListener("change", () => this.apply(() => (this[key] = s.value)));
+				};
+				patchRange.end("From");
+				end("First patch of the range", "First patch", "patchFrom");
+				patchRange.end("to");
+				end("Last patch of the range", "Latest patch", "patchTo");
+			}
 		}
 		// Decks with a note, plus decks that only appear in the log.
 		const deckOptions = new Map<string, string>(this.plugin.deckNotes().map((f) => [f.path, f.basename]));
@@ -256,12 +309,13 @@ export class MatchTrackerView extends ItemView {
 			b.addEventListener("click", () => this.apply(() => (this.vs = on ? this.vs.filter((x) => x !== s) : [...this.vs, s].slice(-2))));
 		}
 
-		if (this.deckFilter || this.vs.length || this.patchFilter || this.typeFilter || this.eventFilter || this.period !== "all") {
+		if (this.deckFilter || this.vs.length || this.patchFrom || this.patchTo || this.patchRange || this.typeFilter || this.eventFilter || this.period !== "all") {
 			const clear = filters.createEl("button", { text: "Clear filters" });
 			clear.addEventListener("click", () =>
 				this.apply(() => {
 					this.period = "all";
-					this.deckFilter = this.patchFilter = this.typeFilter = this.eventFilter = "";
+					this.setPatch("");
+					this.deckFilter = this.typeFilter = this.eventFilter = "";
 					this.vs = [];
 				}),
 			);
@@ -278,10 +332,10 @@ export class MatchTrackerView extends ItemView {
 		return c;
 	}
 
-	private inPeriod(g: LoggedGame): boolean {
-		if (this.period === "all") return true;
-		if (!g.match.date) return false;
-		return Date.now() - Date.parse(g.match.date) <= Number(this.period) * 86_400_000;
+	/** Show one patch's games, or every patch's with "". */
+	private setPatch(patch: string): void {
+		this.patchRange = false;
+		this.patchFrom = this.patchTo = patch;
 	}
 
 	/** The deck page's title: name, syndicates, a way back to every deck and to the note. */
