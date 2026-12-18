@@ -573,6 +573,39 @@ img.is-missing {
 	gap: 8px;
 	margin-top: 10px;
 }
+.chrono-card-modal-related {
+	margin-top: 6px;
+	padding-top: 8px;
+	border-top: 1px solid var(--background-modifier-border);
+}
+.chrono-card-modal-related h4 { margin: 0 0 6px; }
+.chrono-card-modal-related-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+	gap: 8px;
+}
+button.chrono-card-modal-related-card {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	height: auto;
+	padding: 4px;
+	background: transparent;
+	box-shadow: none;
+	font-size: var(--font-ui-smaller);
+	line-height: 1.2;
+	white-space: normal;
+	text-align: center;
+	color: var(--chrono-synd, var(--text-muted));
+	cursor: pointer;
+}
+button.chrono-card-modal-related-card:hover { background: var(--background-modifier-hover); }
+.chrono-card-modal-related-card img {
+	width: 100%;
+	height: auto;
+	border-radius: 6px;
+}
 
 /* ---- Deck block: header, chips, issues, curve, list ---- */
 .chrono-deck-header {

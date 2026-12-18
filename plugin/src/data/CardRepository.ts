@@ -26,6 +26,9 @@ export function isImmortalized(card: Card): boolean {
 	return /immortali[sz]ed/i.test(card.type);
 }
 
+/** Shorter card names aren't looked for in rules text. */
+const MIN_MENTION_LENGTH = 3;
+
 /** How far before an immortalized card its base can be (tokens it creates may sit in between). */
 const MAX_BASE_DISTANCE = 3;
 
@@ -41,6 +44,8 @@ export class CardRepository {
 	private sides = new Map<number, number>();
 	private _version = "";
 	private _source = "";
+	/** Card id → ids of the cards its rules text names, and the reverse; built when first needed. */
+	private mentions: { names: Map<number, Set<number>>; namedBy: Map<number, Set<number>> } | null = null;
 
 	load(db: CardDatabase): void {
 		this.cards = db.cards.slice();
@@ -52,6 +57,7 @@ export class CardRepository {
 			this.byId.set(c.id, c);
 			this.byNameLower.set(c.name.toLowerCase(), c);
 		}
+		this.mentions = null;
 		this.sides.clear();
 		for (const c of this.cards) {
 			const base = isImmortalized(c) ? this.baseOf(c) : undefined;
@@ -78,6 +84,59 @@ export class CardRepository {
 	otherSide(card: Card): Card | undefined {
 		const id = this.sides.get(card.id);
 		return id === undefined ? undefined : this.byId.get(id);
+	}
+
+	/**
+	 * Cards linked to `card` through their rules text: first the cards it names
+	 * (tokens it makes, Timelines it shifts to, cards it gives), then the cards
+	 * that name it. Both sides of an Agent count, and neither side is listed.
+	 */
+	related(card: Card): Card[] {
+		const { names, namedBy } = (this.mentions ??= this.indexMentions());
+		const other = this.otherSide(card);
+		const own = !other ? [card] : isImmortalized(card) ? [other, card] : [card, other];
+		const ids = new Set<number>();
+		for (const map of [names, namedBy]) for (const c of own) for (const id of map.get(c.id) ?? []) ids.add(id);
+		for (const c of own) ids.delete(c.id);
+		const out: Card[] = [];
+		for (const id of ids) {
+			const c = this.byId.get(id);
+			if (c) out.push(c);
+		}
+		return out;
+	}
+
+	/**
+	 * Which card names each rules text holds, as whole words with their capitals
+	 * ("Summon a Seedling", "Shift to Volcanic Rivers"). Longer names win, so
+	 * "Pocket Scout" isn't also read as "Scout". When cards share a name, the
+	 * collectible one is meant.
+	 */
+	private indexMentions(): { names: Map<number, Set<number>>; namedBy: Map<number, Set<number>> } {
+		const names = new Map<number, Set<number>>();
+		const namedBy = new Map<number, Set<number>>();
+		const byName = new Map<string, Card>();
+		for (const c of this.cards) {
+			const prev = byName.get(c.name);
+			if (!prev || (prev.collectible === false && c.collectible !== false)) byName.set(c.name, c);
+		}
+		const list = Array.from(byName.keys())
+			.filter((n) => n.trim().length >= MIN_MENTION_LENGTH)
+			.sort((a, b) => b.length - a.length)
+			.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+		if (!list.length) return { names, namedBy };
+		const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${list.join("|")})(?![\\p{L}\\p{N}])`, "gu");
+		for (const c of this.cards) {
+			for (const m of c.text.matchAll(re)) {
+				const target = byName.get(m[0]);
+				if (!target || target.id === c.id) continue;
+				if (!names.has(c.id)) names.set(c.id, new Set());
+				names.get(c.id)?.add(target.id);
+				if (!namedBy.has(target.id)) namedBy.set(target.id, new Set());
+				namedBy.get(target.id)?.add(c.id);
+			}
+		}
+		return { names, namedBy };
 	}
 
 	get version(): string {
